@@ -1,0 +1,123 @@
+# ============================================================
+# TG-AI-Monitor Configuration
+# Copy this to config.yaml and fill in your values.
+# config.yaml is in .gitignore — never commit it.
+# ============================================================
+
+# ----------------------------------------------------------
+# Telegram MTProto credentials
+# Get from: https://my.telegram.org → App configuration
+# ----------------------------------------------------------
+telegram:
+  api_id: "YOUR_API_ID"           # e.g. 12345678
+  api_hash: "YOUR_API_HASH"       # e.g. abcdef1234567890abcdef1234567890
+  phone: "+91XXXXXXXXXX"          # Your phone number with country code
+  session_name: "tg_monitor"      # Session file name (stored locally)
+
+# ----------------------------------------------------------
+# Channels and groups to monitor
+# Use @username for public channels or the numeric chat_id
+# for private groups (use scripts/get_chat_ids.py to find IDs)
+# ----------------------------------------------------------
+channels:
+  - "@example_channel"
+  - "@another_public_channel"
+  # - -1001234567890   # private group numeric ID
+
+# ----------------------------------------------------------
+# AI engine configuration
+# provider options: "gemini" | "openai" | "ollama"
+# ----------------------------------------------------------
+ai:
+  provider: "gemini"              # Free tier: use "gemini"
+  model: "gemini-1.5-flash"       # gemini-1.5-flash | gpt-4o-mini | llama3
+  api_key: "YOUR_GEMINI_API_KEY"  # From https://aistudio.google.com/
+
+  # OpenAI (if provider = openai)
+  # api_key: "sk-..."
+  # model: "gpt-4o-mini"
+
+  # Ollama (if provider = ollama — runs locally, free)
+  # base_url: "http://localhost:11434"
+  # model: "llama3"
+
+  # Your custom prompt — describe exactly what you want the AI to do.
+  # The AI receives the full message and must return JSON only.
+  # Available variables in the prompt: {channel}, {sender}, {message}
+  system_prompt: |
+    You are a message analyst. Analyze the following Telegram message from
+    channel/group "{channel}" sent by "{sender}".
+
+    Evaluate based on these criteria:
+    - Is it a job posting or hiring announcement?
+    - Does it mention Python, DevOps, AWS, Kubernetes, or SRE roles?
+    - Is it urgent or time-sensitive?
+    - Does it contain a link or contact info?
+
+    Respond ONLY with valid JSON in this exact format:
+    {{
+      "alert": true or false,
+      "priority": "high" | "medium" | "low",
+      "summary": "one-line summary of the message",
+      "reason": "why you flagged or ignored it",
+      "tags": ["tag1", "tag2"]
+    }}
+
+    Message: {message}
+
+  # Minimum priority level to trigger a notification
+  # Options: "high" | "medium" | "low" (low = alert on everything)
+  alert_threshold: "medium"
+
+# ----------------------------------------------------------
+# Notification channels
+# ----------------------------------------------------------
+notifications:
+
+  # Gmail via SMTP (App Password — NOT your real password)
+  # Setup: Google Account → Security → 2FA on → App Passwords
+  gmail:
+    enabled: true
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    sender_email: "your.email@gmail.com"
+    app_password: "xxxx xxxx xxxx xxxx"    # 16-char app password
+    recipient_email: "your.email@gmail.com" # Can be the same address
+
+  # WhatsApp via CallMeBot (free, personal use, alerts to yourself only)
+  # Setup: https://www.callmebot.com/blog/free-api-whatsapp-messages/
+  whatsapp:
+    enabled: true
+    provider: "callmebot"                   # callmebot | twilio | meta
+    phone: "+91XXXXXXXXXX"                  # Your WhatsApp number
+    api_key: "YOUR_CALLMEBOT_APIKEY"
+
+    # Twilio WhatsApp Sandbox (uncomment if provider = twilio)
+    # account_sid: "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    # auth_token: "your_auth_token"
+    # from_number: "whatsapp:+14155238886"
+    # to_number: "whatsapp:+91XXXXXXXXXX"
+
+    # Meta WhatsApp Cloud API (uncomment if provider = meta)
+    # access_token: "your_permanent_access_token"
+    # phone_number_id: "your_phone_number_id"
+    # recipient_number: "+91XXXXXXXXXX"
+
+# ----------------------------------------------------------
+# Storage
+# ----------------------------------------------------------
+storage:
+  db_path: "data/messages.db"     # SQLite database path
+
+# ----------------------------------------------------------
+# Behaviour tuning
+# ----------------------------------------------------------
+settings:
+  # Minimum seconds between two alerts for the exact same message hash
+  dedup_window_seconds: 300
+  # Max messages per second to process (stay well under Telegram limits)
+  rate_limit_per_second: 2
+  # Log level: DEBUG | INFO | WARNING | ERROR
+  log_level: "INFO"
+  # Log file path (also always printed to stdout)
+  log_file: "logs/monitor.log"

@@ -1,0 +1,21 @@
+# Credentials — NEVER commit these
+config/config.yaml
+*.session
+*.session-journal
+
+# Runtime data
+data/
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
